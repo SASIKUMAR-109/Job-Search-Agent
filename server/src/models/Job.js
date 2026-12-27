@@ -24,6 +24,7 @@ const jobSchema = new mongoose.Schema(
     crossDedupeKey: { type: String, required: true, index: true },
     title: { type: String, required: true },
     companyName: { type: String, required: true },
+    companyKey: { type: String, required: true, index: true },
     companyLogo: { type: String, default: null },
     locationLabel: { type: String, required: true },
     locationKey: { type: String, required: true },
@@ -32,6 +33,8 @@ const jobSchema = new mongoose.Schema(
     employmentType: { type: String, default: null },
     seniority: { type: [String], default: [] },
     matchedRoles: { type: [String], default: [], index: true },
+    // Concise plain-text summary preserving requirements/qualifications sections for Gemini scoring.
+    descriptionSnippet: { type: String, default: '' },
 
     // Original publish date when provided by the source (never an updated_at date).
     publishedAt: { type: Date, default: null },
@@ -69,6 +72,12 @@ const jobSchema = new mongoose.Schema(
     checkBeforeApplying: { type: Boolean, default: false },
     cautionReasons: { type: [String], default: [] },
 
+    // Phase 3 Gemini match scoring fields.
+    matchScore: { type: Number, default: null, min: 0, max: 100, index: true },
+    matchReason: { type: String, default: null },
+    scoredProfileHash: { type: String, default: null, index: true },
+    scoredAt: { type: Date, default: null },
+
     // Hidden only when the source(s) listing this job succeeded and no longer returned it.
     isActive: { type: Boolean, default: true, index: true },
   },
@@ -81,5 +90,6 @@ const jobSchema = new mongoose.Schema(
 jobSchema.index({ 'sources.sourceKey': 1, 'sources.sourceJobId': 1 });
 jobSchema.index({ isActive: 1, effectiveDate: -1 });
 jobSchema.index({ isActive: 1, priorityRank: 1, effectiveDate: -1 });
+jobSchema.index({ isActive: 1, matchScore: -1, priorityRank: 1, effectiveDate: -1 });
 
 export const Job = mongoose.models.Job || mongoose.model('Job', jobSchema);

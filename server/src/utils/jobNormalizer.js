@@ -565,6 +565,38 @@ export function toValidDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+const REQUIREMENTS_SECTION_REGEX =
+  /\b(?:requirements?|qualifications?|who\s+you\s+are|what\s+you(?:'ll|\s+will)?\s+bring|what\s+we(?:'re|\s+are)\s+looking\s+for|must[\s-]?haves?|minimum\s+qualifications?|preferred\s+qualifications?|required\s+skills?|technical\s+skills?|skills?\s+required|eligibility|education|graduation|batch|experience\s+required|you\s+should\s+have|ideal\s+candidate|about\s+you|tech\s+stack)\b/i;
+
+/**
+ * Extracts a compact description for Gemini scoring while preserving the
+ * requirements/qualifications/eligibility sections of long job posts.
+ */
+export function extractRelevantDescription(plainText = '', maxChars = 4500) {
+  const clean = String(plainText || '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean.length <= maxChars) {
+    return clean;
+  }
+
+  const openingChars = 1200;
+  const opening = clean.slice(0, openingChars).trim();
+  const remainder = clean.slice(openingChars);
+
+  const match = REQUIREMENTS_SECTION_REGEX.exec(remainder);
+  if (!match) {
+    // No clear requirements heading found; keep both opening and tail (where requirements often sit).
+    const tailBudget = Math.max(0, maxChars - opening.length - 10);
+    const tail = remainder.slice(Math.max(0, remainder.length - tailBudget)).trim();
+    return `${opening} ... ${tail}`.slice(0, maxChars);
+  }
+
+  // Start slightly before the matched heading for context and keep as much of requirements as fits.
+  const start = Math.max(0, match.index - 80);
+  const sectionBudget = Math.max(0, maxChars - opening.length - 10);
+  const requirementsChunk = remainder.slice(start, start + sectionBudget).trim();
+  return `${opening} ... ${requirementsChunk}`.slice(0, maxChars);
+}
+
 /**
  * Shared normalizer for raw job records produced by any source adapter
  * (Himalayas, Remote OK, Greenhouse, Lever, Ashby).
@@ -602,11 +634,13 @@ export function evaluateAndNormalizeCandidate(candidate, nowSeconds = Math.floor
   const cautionReasons = getCautionReasons(fullText);
   const locationRestrictions = normalizeCountryList(candidate.locationRestrictions);
   const locationKey = buildLocationKey(locationRestrictions);
+  const companyKey = buildCompanyKey(candidate.companyName);
   const crossDedupeKey = buildCrossDedupeKey(
     candidate.companyName,
     candidate.title,
     locationKey
   );
+  const descriptionSnippet = extractRelevantDescription(plainDescription, 4500);
 
   const publishedAt = toValidDate(candidate.publishedAt);
   const expiryDate =
@@ -628,6 +662,7 @@ export function evaluateAndNormalizeCandidate(candidate, nowSeconds = Math.floor
       crossDedupeKey,
       title: candidate.title || 'Untitled Role',
       companyName: candidate.companyName || 'Unknown Company',
+      companyKey,
       companyLogo: candidate.companyLogo || null,
       locationLabel: formatLocation(locationRestrictions, Boolean(candidate.isRemote)),
       locationKey,
@@ -636,8 +671,9 @@ export function evaluateAndNormalizeCandidate(candidate, nowSeconds = Math.floor
       employmentType: candidate.employmentType || null,
       seniority: Array.isArray(candidate.seniority) ? candidate.seniority : [],
       matchedRoles: detectMatchedRoles(candidate, candidate.queryTags || []),
+      descriptionSnippet,
 
-      // Original publish date ONLY (null if the source doesn't provide one, e.g. Himalayas).
+      // Original publish date ONLY (null if the source doesn't provide one).
       publishedAt,
       expiryDate,
 

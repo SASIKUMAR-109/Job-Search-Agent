@@ -55,9 +55,15 @@ function choosePreferredJobFields(existing, incoming) {
     publishedAt = incoming.publishedAt;
   }
 
+  const existingDesc = existing.descriptionSnippet || '';
+  const incomingDesc = incoming.descriptionSnippet || '';
+  const descriptionSnippet =
+    incomingDesc.length >= existingDesc.length ? incomingDesc : existingDesc;
+
   return {
     title: preferIncoming ? incoming.title : existing.title,
     companyName: preferIncoming ? incoming.companyName : existing.companyName,
+    companyKey: existing.companyKey || incoming.companyKey,
     companyLogo: existing.companyLogo || incoming.companyLogo || null,
     locationLabel: preferIncoming ? incoming.locationLabel : existing.locationLabel,
     locationKey: existing.locationKey || incoming.locationKey,
@@ -72,6 +78,7 @@ function choosePreferredJobFields(existing, incoming) {
     seniority:
       (existing.seniority || []).length > 0 ? existing.seniority : incoming.seniority,
     matchedRoles: mergedRoles,
+    descriptionSnippet,
     publishedAt,
     expiryDate: existing.expiryDate || incoming.expiryDate || null,
     tier:
@@ -187,6 +194,7 @@ export function deduplicateAndMergeJobs(candidates, existingDocs = [], syncTime 
       crossDedupeKey: item.crossDedupeKey,
       title: item.title,
       companyName: item.companyName,
+      companyKey: item.companyKey,
       companyLogo: item.companyLogo || null,
       locationLabel: item.locationLabel,
       locationKey: item.locationKey,
@@ -195,6 +203,7 @@ export function deduplicateAndMergeJobs(candidates, existingDocs = [], syncTime 
       employmentType: item.employmentType || null,
       seniority: item.seniority || [],
       matchedRoles: item.matchedRoles || [],
+      descriptionSnippet: item.descriptionSnippet || '',
       publishedAt: item.publishedAt || null,
       firstSeenAt,
       effectiveDate,

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import FilterBar from './components/FilterBar.jsx';
 import JobCard from './components/JobCard.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
+import ProfilePanel from './components/ProfilePanel.jsx';
+import BlockedCompaniesPanel from './components/BlockedCompaniesPanel.jsx';
 
 export default function App() {
   const [jobs, setJobs] = useState([]);
@@ -10,18 +12,26 @@ export default function App() {
   const [sourceStatuses, setSourceStatuses] = useState([]);
   const [fetchedAt, setFetchedAt] = useState(null);
   const [hasEverFetched, setHasEverFetched] = useState(true);
+  const [unscoredCount, setUnscoredCount] = useState(0);
+  const [geminiConfigured, setGeminiConfigured] = useState(false);
+
+  const [profile, setProfile] = useState(null);
+  const [blockedCompanies, setBlockedCompanies] = useState([]);
 
   const [roleFilter, setRoleFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const [internFresherEntryOnly, setInternFresherEntryOnly] = useState(true);
   const [locationFilter, setLocationFilter] = useState('all');
+  const [sortMode, setSortMode] = useState('priority');
 
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
+  const [scoring, setScoring] = useState(false);
   const [error, setError] = useState(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [notice, setNotice] = useState(null);
+  const [noticeType, setNoticeType] = useState('info');
 
   const loadJobs = useCallback(async () => {
     setLoading(true);
@@ -34,6 +44,7 @@ export default function App() {
         date: dateFilter,
         level: internFresherEntryOnly ? 'intern-entry' : 'preferred',
         location: locationFilter,
+        sort: sortMode,
       });
 
       const response = await fetch(`/api/jobs?${params.toString()}`);
@@ -49,6 +60,8 @@ export default function App() {
       setSourceStatuses(Array.isArray(data.sourceStatuses) ? data.sourceStatuses : []);
       setFetchedAt(data.fetchedAt || null);
       setHasEverFetched(Boolean(data.hasEverFetched));
+      setUnscoredCount(typeof data.unscoredFilteredCount === 'number' ? data.unscoredFilteredCount : 0);
+      setGeminiConfigured(Boolean(data.geminiConfigured));
 
       if (typeof data.cooldownRemainingSeconds === 'number') {
         setCooldownSeconds(Math.max(0, data.cooldownRemainingSeconds));
@@ -58,11 +71,35 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [roleFilter, sourceFilter, dateFilter, internFresherEntryOnly, locationFilter]);
+  }, [roleFilter, sourceFilter, dateFilter, internFresherEntryOnly, locationFilter, sortMode]);
+
+  const loadProfileAndBlocked = useCallback(async () => {
+    try {
+      const [profileRes, blockedRes] = await Promise.all([
+        fetch('/api/profile'),
+        fetch('/api/blocked-companies'),
+      ]);
+      if (profileRes.ok) {
+        const pData = await profileRes.json();
+        setProfile(pData);
+        setGeminiConfigured(Boolean(pData.geminiConfigured));
+      }
+      if (blockedRes.ok) {
+        const bData = await blockedRes.json();
+        setBlockedCompanies(Array.isArray(bData.blockedCompanies) ? bData.blockedCompanies : []);
+      }
+    } catch {
+      // Handled by main loadJobs error state if backend/DB is down.
+    }
+  }, []);
 
   useEffect(() => {
     loadJobs();
   }, [loadJobs]);
+
+  useEffect(() => {
+    loadProfileAndBlocked();
+  }, [loadProfileAndBlocked]);
 
   const handleFetchLatest = async () => {
     setFetching(true);
@@ -81,6 +118,7 @@ export default function App() {
         setCooldownSeconds(Math.max(0, data.cooldownRemainingSeconds));
       }
 
+      setNoticeType('info');
       if (data.cooldownActive) {
         setNotice(
           `Cooling down to respect public API rate limits. You can fetch again in ${data.cooldownRemainingSeconds}s.`
@@ -97,6 +135,92 @@ export default function App() {
     } finally {
       setFetching(false);
     }
+  };
+
+  const handleScoreFiltered = async () => {
+    setScoring(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      const response = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: roleFilter,
+          source: sourceFilter,
+          date: dateFilter,
+          level: internFresherEntryOnly ? 'intern-entry' : 'preferred',
+          location: locationFilter,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.error || `Scoring failed (HTTP ${response.status}).`);
+      }
+
+      if (data.rateLimitHit) {
+        setNoticeType('warning');
+        setNotice(
+          `Scored ${data.scored} job${data.scored === 1 ? '' : 's'} before hitting the Gemini free-tier limit. ${data.remaining} remaining — click Score Filtered later to continue.`
+        );
+      } else if (data.message && data.totalQueued === 0) {
+        setNoticeType('info');
+        setNotice(data.message);
+      } else {
+        setNoticeType(data.failed > 0 ? 'warning' : 'info');
+        setNotice(
+          `Scored ${data.scored} job${data.scored === 1 ? '' : 's'} with ${data.model}${data.failed ? ` (${data.failed} failed)` : ''}${data.alreadyUpToDate ? ` · ${data.alreadyUpToDate} already up to date` : ''}.`
+        );
+      }
+
+      if (data.scored > 0) {
+        setSortMode('score');
+      }
+      await loadJobs();
+    } catch (err) {
+      setError(err.message || 'Could not score jobs.');
+    } finally {
+      setScoring(false);
+    }
+  };
+
+  const handleBlockCompany = async (companyName, reason) => {
+    setError(null);
+    const response = await fetch('/api/blocked-companies', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ companyName, reason }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(data.error || 'Could not block company.');
+      return;
+    }
+    setNoticeType('info');
+    setNotice(`Blocked ${companyName} ("${reason}"). Its jobs are hidden and excluded from scoring.`);
+    await Promise.all([loadJobs(), loadProfileAndBlocked()]);
+  };
+
+  const handleUnblockCompany = async (companyKey) => {
+    setError(null);
+    const response = await fetch(`/api/blocked-companies/${encodeURIComponent(companyKey)}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      setError('Could not unblock company.');
+      return;
+    }
+    setNoticeType('info');
+    setNotice('Company unblocked. Its active jobs are visible again.');
+    await Promise.all([loadJobs(), loadProfileAndBlocked()]);
+  };
+
+  const handleProfileUpdated = (updatedProfile) => {
+    setProfile(updatedProfile);
+    setGeminiConfigured(Boolean(updatedProfile.geminiConfigured));
+    loadJobs();
   };
 
   useEffect(() => {
@@ -137,11 +261,11 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <p className="eyebrow">Personal Job Search Agent · Phase 2</p>
+          <p className="eyebrow">Personal Job Search Agent · Phase 3</p>
           <h1>Remote Software Jobs for India</h1>
           <p className="subtitle">
-            Software roles (React, Node, MERN, Full-stack, Frontend, Backend) saved in MongoDB
-            Atlas from multiple sources — prioritizing internships, freshers, and entry-level roles.
+            Multi-source jobs matched against your sanitized resume and skills using Gemini —
+            prioritizing internships, freshers, and entry-level roles.
           </p>
         </div>
         <div className="source-badge">
@@ -157,6 +281,12 @@ export default function App() {
         </div>
       </header>
 
+      <ProfilePanel profile={profile} onProfileUpdated={handleProfileUpdated} />
+      <BlockedCompaniesPanel
+        blockedCompanies={blockedCompanies}
+        onUnblock={handleUnblockCompany}
+      />
+
       <FilterBar
         roleFilter={roleFilter}
         onRoleChange={setRoleFilter}
@@ -168,13 +298,19 @@ export default function App() {
         onLevelToggle={setInternFresherEntryOnly}
         locationFilter={locationFilter}
         onLocationChange={setLocationFilter}
+        sortMode={sortMode}
+        onSortChange={setSortMode}
         onFetch={handleFetchLatest}
+        onScore={handleScoreFiltered}
         fetching={fetching}
+        scoring={scoring}
         loading={loading}
         cooldownSeconds={cooldownSeconds}
+        unscoredCount={unscoredCount}
+        geminiConfigured={geminiConfigured}
       />
 
-      {notice && <StatusMessage type="info" message={notice} />}
+      {notice && <StatusMessage type={noticeType} message={notice} />}
 
       {!loading && warnings.length > 0 && (
         <StatusMessage
@@ -194,10 +330,16 @@ export default function App() {
           <span>
             <strong>{jobs.length}</strong> {jobs.length === 1 ? 'job' : 'jobs'} shown
           </span>
-          {stats.duplicatesMerged > 0 && (
+          {unscoredCount > 0 && (
             <>
               <span className="summary-sep">·</span>
-              <span>{stats.duplicatesMerged} duplicates merged</span>
+              <span>{unscoredCount} unscored / outdated</span>
+            </>
+          )}
+          {blockedCompanies.length > 0 && (
+            <>
+              <span className="summary-sep">·</span>
+              <span>{blockedCompanies.length} blocked</span>
             </>
           )}
           {stats.experienceExcludedCount > 0 && (
@@ -210,12 +352,6 @@ export default function App() {
             <>
               <span className="summary-sep">·</span>
               <span>{stats.outdatedTitleRemoved} outdated hidden</span>
-            </>
-          )}
-          {stats.hiddenDisappearedCount > 0 && (
-            <>
-              <span className="summary-sep">·</span>
-              <span>{stats.hiddenDisappearedCount} disappeared hidden</span>
             </>
           )}
           {lastUpdatedLabel && (
@@ -273,7 +409,11 @@ export default function App() {
         {!loading && !fetching && !error && jobs.length > 0 && (
           <div className="jobs-list">
             {jobs.map((job) => (
-              <JobCard key={job.id} job={job} />
+              <JobCard
+                key={job.id}
+                job={job}
+                onBlockCompany={handleBlockCompany}
+              />
             ))}
           </div>
         )}

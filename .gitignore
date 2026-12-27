@@ -14,6 +14,13 @@ client/.env
 client/.env.*
 !client/.env.example
 
+# Private local resume & profile files
+server/data/
+*.resume.*
+*resume*.pdf
+*resume*.txt
+*resume*.md
+
 # Build outputs
 dist/
 client/dist/

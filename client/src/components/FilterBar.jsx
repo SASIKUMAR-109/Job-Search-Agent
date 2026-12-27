@@ -35,12 +35,20 @@ export default function FilterBar({
   onLevelToggle,
   locationFilter,
   onLocationChange,
+  sortMode,
+  onSortChange,
   onFetch,
+  onScore,
   fetching,
+  scoring,
   loading,
   cooldownSeconds,
+  unscoredCount,
+  geminiConfigured,
 }) {
-  const fetchDisabled = fetching || loading || cooldownSeconds > 0;
+  const fetchDisabled = fetching || scoring || loading || cooldownSeconds > 0;
+  const scoreDisabled =
+    scoring || fetching || loading || !geminiConfigured || unscoredCount === 0;
 
   return (
     <section className="filter-bar" aria-label="Job filters">
@@ -62,23 +70,45 @@ export default function FilterBar({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="refresh-btn"
-          onClick={onFetch}
-          disabled={fetchDisabled}
-          title={
-            cooldownSeconds > 0
-              ? `Please wait ${cooldownSeconds}s before fetching again to respect public API rate limits.`
-              : 'Fetch fresh listings from all sources and save to MongoDB Atlas'
-          }
-        >
-          {fetching
-            ? 'Fetching...'
-            : cooldownSeconds > 0
-              ? `Fetch (${cooldownSeconds}s)`
-              : 'Fetch Latest'}
-        </button>
+        <div className="action-btn-group">
+          <button
+            type="button"
+            className="score-btn"
+            onClick={onScore}
+            disabled={scoreDisabled}
+            title={
+              !geminiConfigured
+                ? 'Add GEMINI_API_KEY to server/.env to enable AI match scoring'
+                : unscoredCount === 0
+                  ? 'All filtered jobs are already scored for your current resume and skills'
+                  : 'Score filtered jobs using Gemini free tier (internships & fresher roles first)'
+            }
+          >
+            {scoring
+              ? 'Scoring...'
+              : unscoredCount > 0
+                ? `Score Filtered (${unscoredCount})`
+                : 'All Scored'}
+          </button>
+
+          <button
+            type="button"
+            className="refresh-btn"
+            onClick={onFetch}
+            disabled={fetchDisabled}
+            title={
+              cooldownSeconds > 0
+                ? `Please wait ${cooldownSeconds}s before fetching again to respect public API rate limits.`
+                : 'Fetch fresh listings from all sources and save to MongoDB Atlas'
+            }
+          >
+            {fetching
+              ? 'Fetching...'
+              : cooldownSeconds > 0
+                ? `Fetch (${cooldownSeconds}s)`
+                : 'Fetch Latest'}
+          </button>
+        </div>
       </div>
 
       <div className="filter-row secondary">
@@ -97,6 +127,25 @@ export default function FilterBar({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="toggle-group" role="group" aria-label="Sort jobs">
+          <button
+            type="button"
+            className={`toggle-btn ${sortMode === 'score' ? 'active' : ''}`}
+            onClick={() => onSortChange('score')}
+            aria-pressed={sortMode === 'score'}
+          >
+            Match Score
+          </button>
+          <button
+            type="button"
+            className={`toggle-btn ${sortMode === 'priority' ? 'active' : ''}`}
+            onClick={() => onSortChange('priority')}
+            aria-pressed={sortMode === 'priority'}
+          >
+            Priority &amp; Date
+          </button>
         </div>
       </div>
 

@@ -60,8 +60,17 @@ function getInitials(name = '') {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
-export default function JobCard({ job }) {
+function getScoreTier(score) {
+  if (score >= 75) return 'high';
+  if (score >= 50) return 'mid';
+  return 'low';
+}
+
+export default function JobCard({ job, onBlockCompany }) {
   const [logoFailed, setLogoFailed] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [blockReason, setBlockReason] = useState('');
+  const [submittingBlock, setSubmittingBlock] = useState(false);
 
   const dateToDisplay = job.dateIsFirstSeen ? job.firstSeenAt : job.effectiveDate;
   const dateInfo = formatDisplayDate(dateToDisplay);
@@ -72,17 +81,17 @@ export default function JobCard({ job }) {
       ? job.locationRestrictions.join(', ')
       : 'No location restrictions (Worldwide, open to India)';
 
-  const sources = Array.isArray(job.sources) && job.sources.length > 0
-    ? job.sources
-    : [
-        {
-          provider: job.primaryProvider,
-          label: PROVIDER_LABELS[job.primaryProvider] || job.primaryProvider,
-          jobUrl: job.applicationLink,
-        },
-      ];
+  const sources =
+    Array.isArray(job.sources) && job.sources.length > 0
+      ? job.sources
+      : [
+          {
+            provider: job.primaryProvider,
+            label: PROVIDER_LABELS[job.primaryProvider] || job.primaryProvider,
+            jobUrl: job.applicationLink,
+          },
+        ];
 
-  // Deduplicate source links shown on a card by provider while preserving URLs.
   const uniqueSourceLinks = [];
   const seenProviders = new Set();
   for (const s of sources) {
@@ -91,6 +100,22 @@ export default function JobCard({ job }) {
       uniqueSourceLinks.push(s);
     }
   }
+
+  const handleConfirmBlock = async (e) => {
+    e.preventDefault();
+    const trimmed = blockReason.trim();
+    if (!trimmed) return;
+    setSubmittingBlock(true);
+    try {
+      await onBlockCompany(job.companyName, trimmed);
+      setBlocking(false);
+      setBlockReason('');
+    } finally {
+      setSubmittingBlock(false);
+    }
+  };
+
+  const hasScore = typeof job.matchScore === 'number';
 
   return (
     <article className="job-card">
@@ -113,6 +138,11 @@ export default function JobCard({ job }) {
           <div className="job-header-row">
             <h2 className="job-title">{job.title}</h2>
             <span className={`badge tier-${job.tier}`}>{job.levelLabel}</span>
+            {hasScore && (
+              <span className={`score-badge score-${getScoreTier(job.matchScore)}`}>
+                {job.matchScore}/100{job.scoreIsStale ? ' (outdated)' : ''}
+              </span>
+            )}
           </div>
 
           <p className="job-company">{job.companyName}</p>
@@ -134,6 +164,12 @@ export default function JobCard({ job }) {
             )}
           </div>
 
+          {hasScore && job.matchReason && (
+            <p className="match-reason">
+              <strong>Match:</strong> {job.matchReason}
+            </p>
+          )}
+
           {job.checkBeforeApplying && (
             <div className="caution-banner" role="note">
               <strong>Check before applying</strong>
@@ -154,7 +190,6 @@ export default function JobCard({ job }) {
               {uniqueSourceLinks.map((src, idx) => (
                 <span key={`${src.provider}-${idx}`}>
                   {idx > 0 && ', '}
-                  {/* Follow link (no nofollow) per Remote OK API terms; no Remote OK logo used. */}
                   <a
                     href={src.jobUrl}
                     target="_blank"
@@ -166,12 +201,51 @@ export default function JobCard({ job }) {
                 </span>
               ))}
             </span>
+            {!blocking && (
+              <button
+                type="button"
+                className="block-trigger-btn"
+                onClick={() => setBlocking(true)}
+              >
+                Block company
+              </button>
+            )}
           </div>
+
+          {blocking && (
+            <form className="block-form" onSubmit={handleConfirmBlock}>
+              <input
+                type="text"
+                className="text-input block-input"
+                placeholder={`Reason for blocking ${job.companyName}...`}
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                required
+                autoFocus
+              />
+              <button
+                type="submit"
+                className="danger-btn"
+                disabled={submittingBlock || !blockReason.trim()}
+              >
+                {submittingBlock ? 'Blocking...' : 'Confirm'}
+              </button>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  setBlocking(false);
+                  setBlockReason('');
+                }}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
         </div>
       </div>
 
       <div className="job-card-actions">
-        {/* Preserves original applicationLink unchanged; follow link (no nofollow). */}
         <a
           href={job.applicationLink}
           target="_blank"
