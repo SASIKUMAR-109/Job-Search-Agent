@@ -9,11 +9,23 @@ const ROLE_LABELS = {
   backend: 'Backend',
 };
 
-function formatPostedDate(unixSeconds) {
-  if (!unixSeconds || typeof unixSeconds !== 'number') {
+const PROVIDER_LABELS = {
+  himalayas: 'Himalayas',
+  remoteok: 'Remote OK',
+  greenhouse: 'Greenhouse',
+  lever: 'Lever',
+  ashby: 'Ashby',
+};
+
+function formatDisplayDate(dateValue) {
+  if (!dateValue) {
     return { formatted: 'Date unavailable', relative: '' };
   }
-  const date = new Date(unixSeconds * 1000);
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) {
+    return { formatted: 'Date unavailable', relative: '' };
+  }
+
   const formatted = date.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -50,12 +62,35 @@ function getInitials(name = '') {
 
 export default function JobCard({ job }) {
   const [logoFailed, setLogoFailed] = useState(false);
-  const posted = formatPostedDate(job.pubDate);
+
+  const dateToDisplay = job.dateIsFirstSeen ? job.firstSeenAt : job.effectiveDate;
+  const dateInfo = formatDisplayDate(dateToDisplay);
+  const dateLabel = job.dateIsFirstSeen ? 'First seen' : 'Posted';
 
   const locationTitle =
     job.locationRestrictions && job.locationRestrictions.length > 0
       ? job.locationRestrictions.join(', ')
       : 'No location restrictions (Worldwide, open to India)';
+
+  const sources = Array.isArray(job.sources) && job.sources.length > 0
+    ? job.sources
+    : [
+        {
+          provider: job.primaryProvider,
+          label: PROVIDER_LABELS[job.primaryProvider] || job.primaryProvider,
+          jobUrl: job.applicationLink,
+        },
+      ];
+
+  // Deduplicate source links shown on a card by provider while preserving URLs.
+  const uniqueSourceLinks = [];
+  const seenProviders = new Set();
+  for (const s of sources) {
+    if (!seenProviders.has(s.provider)) {
+      seenProviders.add(s.provider);
+      uniqueSourceLinks.push(s);
+    }
+  }
 
   return (
     <article className="job-card">
@@ -88,8 +123,8 @@ export default function JobCard({ job }) {
             </span>
             <span className="meta-sep" aria-hidden="true">·</span>
             <span className="meta-item">
-              <span className="meta-label">Posted:</span> {posted.formatted}
-              {posted.relative ? ` (${posted.relative})` : ''}
+              <span className="meta-label">{dateLabel}:</span> {dateInfo.formatted}
+              {dateInfo.relative ? ` (${dateInfo.relative})` : ''}
             </span>
             {job.employmentType && (
               <>
@@ -114,19 +149,29 @@ export default function JobCard({ job }) {
                 {ROLE_LABELS[role] || role}
               </span>
             ))}
-            <a
-              href={job.himalayasUrl || 'https://himalayas.app'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="source-link"
-            >
-              Source: Himalayas
-            </a>
+            <span className="source-links">
+              Source:{' '}
+              {uniqueSourceLinks.map((src, idx) => (
+                <span key={`${src.provider}-${idx}`}>
+                  {idx > 0 && ', '}
+                  {/* Follow link (no nofollow) per Remote OK API terms; no Remote OK logo used. */}
+                  <a
+                    href={src.jobUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="source-link"
+                  >
+                    {PROVIDER_LABELS[src.provider] || src.label}
+                  </a>
+                </span>
+              ))}
+            </span>
           </div>
         </div>
       </div>
 
       <div className="job-card-actions">
+        {/* Preserves original applicationLink unchanged; follow link (no nofollow). */}
         <a
           href={job.applicationLink}
           target="_blank"

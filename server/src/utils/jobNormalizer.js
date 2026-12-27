@@ -1,5 +1,9 @@
 const SENIOR_TITLE_REGEX =
-  /(?:\b(?:senior|lead|staff|principal|head|manager|director|cto|vp|chief\s+technology\s+officer)\b|\bsr\.(?!\w)|\bsr\b)/i;
+  /(?:\b(?:senior|lead|staff|principal|head|manager|director|cto|vp|vice\s+president|chief\s+technology\s+officer|architect|founding\s+engineer|mid[\s-]?level)\b|\bsr\.(?!\w)|\bsr\b|\b(?:sde|swe|mts|software\s+engineer|software\s+developer|engineer|developer|programmer|analyst)\s*[-–—]?\s*(?:[2-9]|ii|iii|iv|v)\b|\blevel\s*(?:[2-9]|ii|iii|iv|v)\b|\b(?:l[3-9]|e[4-9]|ic[3-9]|t[5-9])\b)/i;
+
+// Separate case-sensitive check for standalone Roman numeral seniority suffixes like "Backend Engineer III" or "SDE-II".
+const ROMAN_LEVEL_SUFFIX_REGEX =
+  /(?:^|[\s\-–—(/])(?:II|III|IV|V)(?:$|[\s,)\-/])/;
 
 // Whole-word match so words like "internal" or "international" do not count.
 const INTERN_REGEX = /\bintern(?:ship|s)?\b/i;
@@ -8,14 +12,14 @@ const FRESHER_PHRASE_REGEX =
   /\b(?:freshers?|new\s+grad(?:uate)?s?|graduate\s+trainees?|trainees?|0\s*(?:-|–|—|to)\s*1\s*(?:years?|yrs?)|no\s+(?:prior\s+)?experience\s+(?:required|needed))\b/i;
 
 const ENTRY_TITLE_REGEX =
-  /(?:\b(?:entry[\s-]?level|junior|graduate|grad)\b|\bjr\.(?!\w)|\bjr\b)/i;
+  /(?:\b(?:entry[\s-]?level|junior|graduate|grad)\b|\bjr\.(?!\w)|\bjr\b|\b(?:sde|swe|mts|software\s+engineer|software\s+developer|engineer|developer)\s*[-–—]?\s*(?:1|i)\b)/i;
 
 const NON_SOFTWARE_TITLE_REGEX =
-  /\b(?:sales|account\s+executive|business\s+development|bdr|sdr|marketing|seo|social\s+media|content\s+writer|copywriter|copy\s+editor|recruiter|recruiting|talent\s+acquisition|human\s+resources|hr\b|payroll|finance|financial|accountant|accounting|tax|audit|legal|counsel|paralegal|compliance|customer\s+(?:support|success|service)|client\s+service|virtual\s+assistant|executive\s+assistant|administrative|office\s+manager|data\s+entry|graphic\s+design(?:er)?|video\s+editor|animator|motion\s+design(?:er)?|illustrator|photographer|supply\s+chain|logistics|procurement|warehouse|operations?\s+(?:intern|associate|specialist|coordinator|analyst)|product\s+manager|project\s+manager|program\s+manager|scrum\s+master|business\s+analyst|tutor|annotat(?:or|ion)|rlhf|labeler|translator|interpreter|teacher|instructor|nurse|doctor|pharmacist|clinical|biotech|chemist|chemical|civil\s+engineer|mechanical\s+engineer|electrical\s+engineer|structural\s+engineer|hardware\s+engineer|manufacturing|automotive|driver|chef|retail|store\s+manager|solutions?\s+consultant|pre[\s-]?sales|community\s+manager|public\s+relations|events?\s+coordinator|growth\s+hacker)\b/i;
+  /\b(?:sales|account\s+executive|account\s+manager|business\s+development|bdr|sdr|marketing|seo|social\s+media|content\s+writer|copywriter|copy\s+editor|recruiter|recruiting|talent\s+acquisition|human\s+resources|hr\b|payroll|finance|financial|accountant|accounting|collections|tax|audit|legal|counsel|paralegal|compliance|customer\s+(?:support|success|service)|client\s+service|virtual\s+assistant|executive\s+assistant|administrative|office\s+manager|data\s+entry|graphic\s+design(?:er)?|video\s+editor|animator|motion\s+design(?:er)?|illustrator|photographer|supply\s+chain|logistics|procurement|warehouse|operations?\s+(?:intern|associate|specialist|coordinator|analyst|executive)|product\s+manager|project\s+manager|program\s+manager|scrum\s+master|business\s+analyst|tutor|annotat(?:or|ion)|rlhf|labeler|translator|interpreter|teacher|instructor|nurse|doctor|pharmacist|clinical|biotech|chemist|chemical|civil\s+engineer|mechanical\s+engineer|electrical\s+engineer|structural\s+engineer|hardware\s+engineer|manufacturing|automotive|driver|chef|retail|store\s+manager|solutions?\s+consultant|pre[\s-]?sales|community\s+manager|public\s+relations|events?\s+coordinator|growth\s+hacker|risk\s+analyst|fraud\s+analyst|credit\s+analyst|underwriter|merchant\s+onboarding|field\s+executive)\b/i;
 
 // Strong software/web/dev role keywords checked against the job title.
 const SOFTWARE_TITLE_REGEX =
-  /\b(?:software|developer|programmer|coder|sde|swe|react(?:js|\.js)?|next\.?js|node(?:\.?js)?|mern|mean|express(?:\.?js)?|mongodb|full[\s-]?stack|front[\s-]?end|back[\s-]?end|web\s+(?:engineer|dev|developer|application|app)|ui\s+(?:engineer|developer)|ux\s+engineer|javascript|typescript|java\b|python|golang|go\s+developer|php|ruby|rails|django|flask|spring\s+boot|\.net|c#|c\+\+|rust\s+developer|kotlin|swift|flutter|react\s+native|android|ios|mobile\s+(?:app\s+)?(?:engineer|developer)|qa\s+(?:engineer|intern|analyst|automation)|sdet|test\s+automation|automation\s+engineer|devops|site\s+reliability|sre\b|cloud\s+(?:engineer|developer)|platform\s+engineer|application\s+engineer|api\s+developer|graphql|vue(?:\.?js)?|angular|sql\s+developer|data\s+engineer|ml\s+engineer|ai\s+engineer|software\s+engineering|engineering\s+intern|computer\s+science|tech\s+intern|it\s+intern|coding|wordpress\s+developer|shopify\s+developer|salesforce\s+developer)\b/i;
+  /\b(?:software|developer|programmer|coder|sde|swe|react(?:js|\.js)?|next\.?js|node(?:\.?js)?|mern|mean|express(?:\.?js)?|mongodb|full[\s-]?stack|front[\s-]?end|back[\s-]?end|web\s+(?:engineer|dev|developer|application|app)|ui\s+(?:engineer|developer)|ux\s+engineer|javascript|typescript|java\b|python|golang|go\s+developer|php|ruby|rails|django|flask|spring\s+boot|\.net|c#|c\+\+|rust\s+(?:engineer|developer)|kotlin|swift|flutter|react\s+native|android|ios|mobile\s+(?:app\s+)?(?:engineer|developer)|qa\s+(?:engineer|intern|analyst|automation)|sdet|test\s+automation|automation\s+engineer|devops|site\s+reliability|sre\b|cloud\s+(?:engineer|developer)|platform\s+engineer|application\s+engineer|api\s+developer|graphql|vue(?:\.?js)?|angular|sql\s+developer|data\s+engineer|ml\s+engineer|ai\s+engineer|software\s+engineering|engineering\s+intern|computer\s+science|tech\s+intern|it\s+intern|coding|wordpress\s+developer|shopify\s+developer|salesforce\s+developer)\b/i;
 
 const SOFTWARE_CATEGORY_REGEX =
   /\b(?:software|engineering|developer|programming|web\s+development|front[\s-]?end|back[\s-]?end|full[\s-]?stack|mobile\s+development|devops|qa|testing|cloud)\b/i;
@@ -40,6 +44,20 @@ const ROLE_MATCHERS = [
   { key: 'backend', label: 'Backend', regex: /\bback[\s-]?end\b/i },
 ];
 
+const INDIA_LOCATION_REGEX =
+  /\b(?:india|bengaluru|bangalore|hyderabad|pune|mumbai|navi\s+mumbai|thane|delhi|new\s+delhi|ncr|gurgaon|gurugram|noida|chennai|kolkata|jaipur|ahmedabad|kochi|cochin|indore|chandigarh|mohali|thiruvananthapuram|trivandrum|coimbatore|nagpur|lucknow|surat|vadodara|bhubaneswar|mysuru|mysore|visakhapatnam|vizag|karnataka|maharashtra|telangana|tamil\s+nadu|uttar\s+pradesh|haryana|kerala|gujarat|west\s+bengal)\b/i;
+
+const WORLDWIDE_LOCATION_REGEX =
+  /\b(?:worldwide|global|globally|anywhere|work\s+from\s+anywhere|all\s+locations|any\s+location|distributed|apac|asia[\s-]?pacific|asia)\b/i;
+
+// Common foreign country/region/city names that restrict a remote listing outside India.
+const FOREIGN_LOCATION_REGEX =
+  /\b(?:us|usa|u\.s\.a?\.?|united\s+states|north\s+america|latin\s+america|latam|americas|south\s+america|canada|toronto|vancouver|montreal|ottawa|uk|u\.k\.?|united\s+kingdom|britain|england|scotland|ireland|dublin|europe|european\s+union|eu|eea|emea|germany|berlin|munich|hamburg|france|paris|netherlands|amsterdam|spain|madrid|barcelona|portugal|lisbon|italy|milan|rome|poland|warsaw|krakow|sweden|stockholm|norway|oslo|denmark|copenhagen|finland|helsinki|switzerland|zurich|austria|vienna|belgium|brussels|czech|prague|romania|ukraine|israel|tel\s+aviv|uae|dubai|abu\s+dhabi|saudi\s+arabia|australia|sydney|melbourne|brisbane|new\s+zealand|auckland|singapore|japan|tokyo|korea|seoul|china|beijing|shanghai|hong\s+kong|taiwan|taipei|philippines|manila|vietnam|indonesia|malaysia|thailand|mexico|brazil|sao\s+paulo|argentina|buenos\s+aires|colombia|chile|south\s+africa|nigeria|kenya|egypt|san\s+francisco|sf\b|bay\s+area|new\s+york|nyc|seattle|austin|boston|chicago|los\s+angeles|la\b|denver|miami|atlanta|dallas|houston|washington\s*d\.?c\.?|california|texas|colorado|florida|illinois|massachusetts|virginia|georgia|north\s+carolina|mountain\s+view|menlo\s+park|palo\s+alto|sunnyvale|bellevue|san\s+jose|san\s+diego|portland|philadelphia|phoenix|est|edt|pst|pdt|cst|cdt|mst|mdt|cet|cest)\b/i;
+
+// Catches foreign-only restrictions embedded directly in job titles, e.g. "(Remote - US)", "[EU Only]".
+const FOREIGN_TITLE_RESTRICTION_REGEX =
+  /(?:\(|\[|[-–—|/,]\s*)(?:remote\s*[-–—:,]?\s*)?(?:us|usa|u\.s\.|united\s+states|north\s+america|canada|uk|united\s+kingdom|eu|europe|emea|latam|australia|singapore|germany|france|ireland|brazil|mexico|japan)(?:\s+only|\s+remote|\s+based)?\s*(?:\)|\]|$)/i;
+
 const HTML_ENTITY_MAP = {
   '&nbsp;': ' ',
   '&amp;': '&',
@@ -56,24 +74,37 @@ const HTML_ENTITY_MAP = {
   '&#8212;': '-',
 };
 
+function decodeEntities(input = '') {
+  return input
+    .replace(
+      /&(?:nbsp|amp|lt|gt|quot|#39|apos|ndash|mdash|#x2013|#x2014|#8211|#8212);/gi,
+      (entity) => HTML_ENTITY_MAP[entity.toLowerCase()] || ' '
+    )
+    .replace(/&#(\d+);/g, (_m, code) => {
+      const n = Number.parseInt(code, 10);
+      return n >= 32 && n <= 126 ? String.fromCharCode(n) : ' ';
+    });
+}
+
 export function stripHtml(input = '') {
   if (!input || typeof input !== 'string') return '';
-  const withoutTags = input
+  // Decode first so entity-escaped HTML (e.g., Greenhouse `content`) is stripped cleanly.
+  const decoded = decodeEntities(input);
+  const withoutTags = decoded
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<\/?(?:br|p|li|ul|ol|div|h[1-6]|tr|td)[^>]*>/gi, ' ')
     .replace(/<[^>]+>/g, ' ');
 
-  return withoutTags
-    .replace(/&(?:nbsp|amp|lt|gt|quot|#39|apos|ndash|mdash|#x2013|#x2014|#8211|#8212);/gi, (entity) => {
-      return HTML_ENTITY_MAP[entity.toLowerCase()] || ' ';
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
+  return decodeEntities(withoutTags).replace(/\s+/g, ' ').trim();
 }
 
 export function isSeniorTitle(title = '') {
-  return SENIOR_TITLE_REGEX.test(title);
+  if (!title) return false;
+  if (SENIOR_TITLE_REGEX.test(title)) return true;
+  // Avoid matching "Part II" only when unrelated; for tech titles, II/III/IV/V indicates non-entry.
+  if (ROMAN_LEVEL_SUFFIX_REGEX.test(title)) return true;
+  return false;
 }
 
 export function isInternRole(title = '', employmentType = '') {
@@ -93,8 +124,8 @@ export function isSoftwareRole(job) {
   const parentCategories = Array.isArray(job.parentCategories)
     ? job.parentCategories.join(' ')
     : '';
+  const tags = Array.isArray(job.tags) ? job.tags.join(' ') : '';
 
-  // Clearly non-software titles are excluded unless they explicitly name a dev/engineering role.
   if (NON_SOFTWARE_TITLE_REGEX.test(title) && !EXPLICIT_DEV_OVERRIDE_REGEX.test(title)) {
     return false;
   }
@@ -103,12 +134,11 @@ export function isSoftwareRole(job) {
     return true;
   }
 
-  // Fallback for generic titles like "Engineer I" or "Graduate Trainee" when category is software engineering.
   if (
     /\b(?:engineer|trainee|apprentice|intern(?:ship)?|graduate|new\s+grad|fresher|associate|specialist)\b/i.test(
       title
     ) &&
-    SOFTWARE_CATEGORY_REGEX.test(`${categories} ${parentCategories}`) &&
+    SOFTWARE_CATEGORY_REGEX.test(`${categories} ${parentCategories} ${tags}`) &&
     !NON_SOFTWARE_TITLE_REGEX.test(title)
   ) {
     return true;
@@ -146,10 +176,6 @@ function isCompanyAgeContext(text, matchIndex) {
   return COMPANY_AGE_PREFIX_REGEX.test(window);
 }
 
-/**
- * Returns true if the posting appears to require 2 or more years of experience.
- * Allows "0-1 years", "0-2 years", "1+ year", and ignores common company-history blurbs.
- */
 export function requiresTwoPlusYearsExperience(text = '') {
   if (!text) return false;
 
@@ -159,8 +185,6 @@ export function requiresTwoPlusYearsExperience(text = '') {
     while ((match = regex.exec(text)) !== null) {
       const matchedPhrase = match[0];
 
-      // For bare "X+ years" matches without an experience/tech keyword nearby, require
-      // at least a faint hint of a requirement or no company-age phrasing.
       if (regex === EXPERIENCE_PATTERNS[2]) {
         const afterEnd = text.slice(match.index, Math.min(text.length, match.index + 65));
         const hasTechOrExpHint =
@@ -174,12 +198,14 @@ export function requiresTwoPlusYearsExperience(text = '') {
         continue;
       }
 
-      // Guard against "more than 2 years ago" or "next 5 years".
       const surrounding = text.slice(
         Math.max(0, match.index - 12),
         Math.min(text.length, match.index + matchedPhrase.length + 12)
       );
-      if (/\b(?:ago|next|past|last|future|coming)\b/i.test(surrounding) && !/\b(?:experience|exp|minimum|at\s+least)\b/i.test(matchedPhrase)) {
+      if (
+        /\b(?:ago|next|past|last|future|coming)\b/i.test(surrounding) &&
+        !/\b(?:experience|exp|minimum|at\s+least)\b/i.test(matchedPhrase)
+      ) {
         continue;
       }
 
@@ -190,31 +216,109 @@ export function requiresTwoPlusYearsExperience(text = '') {
   return false;
 }
 
-export function isEligibleForIndia(locationRestrictions) {
-  if (!Array.isArray(locationRestrictions) || locationRestrictions.length === 0) {
+function normalizeCountryList(locationRestrictions) {
+  if (!Array.isArray(locationRestrictions)) return [];
+  return [...new Set(locationRestrictions.map((l) => String(l || '').trim()).filter(Boolean))];
+}
+
+function isEntryIndia(entry) {
+  const trimmed = String(entry || '').trim();
+  if (!trimmed) return false;
+  if (/^in$/i.test(trimmed)) return true;
+  return INDIA_LOCATION_REGEX.test(trimmed);
+}
+
+/**
+ * Checks whether a job is eligible for someone in India.
+ * Excludes remote roles restricted to other countries (e.g., "Remote - US", "US Only", "Europe").
+ */
+export function isEligibleForIndia(locationRestrictions, title = '') {
+  const list = normalizeCountryList(locationRestrictions);
+  const combined = list.join(', ');
+  const hasExplicitIndiaInLocation = list.some((entry) => isEntryIndia(entry));
+  const hasExplicitIndiaInTitle = INDIA_LOCATION_REGEX.test(title);
+
+  // If the title explicitly locks the job to another country/region (e.g. "Remote - US"), exclude it.
+  if (
+    !hasExplicitIndiaInLocation &&
+    !hasExplicitIndiaInTitle &&
+    FOREIGN_TITLE_RESTRICTION_REGEX.test(title)
+  ) {
+    return false;
+  }
+
+  // Empty restrictions (Himalayas worldwide feed / Remote OK blank location) mean globally open.
+  if (list.length === 0) {
     return true;
   }
-  return locationRestrictions.some((loc) => {
-    const normalized = String(loc || '').trim().toLowerCase();
-    return normalized === 'india' || normalized === 'in' || normalized.includes('india');
-  });
+
+  // Explicit India or Indian city in any listed location allows it.
+  if (hasExplicitIndiaInLocation) {
+    return true;
+  }
+
+  // Allow explicitly worldwide / APAC / Asia listings unless accompanied by a country-only restriction.
+  const hasWorldwide = WORLDWIDE_LOCATION_REGEX.test(combined);
+  const hasForeign = FOREIGN_LOCATION_REGEX.test(combined);
+
+  if (hasWorldwide) {
+    // e.g. "Remote - Worldwide" -> allow; "Worldwide (US/EU only)" -> reject.
+    if (/\bonly\b/i.test(combined) && hasForeign) {
+      return false;
+    }
+    return true;
+  }
+
+  // Pure "Remote" with no foreign country restriction is allowed.
+  if (/^\s*remote\s*$/i.test(combined) || /^\s*fully\s+remote\s*$/i.test(combined)) {
+    return true;
+  }
+
+  // Foreign location without India or Worldwide (e.g. "Remote - US", "US Only", "United Kingdom") -> exclude.
+  if (hasForeign) {
+    return false;
+  }
+
+  // Unknown non-empty location string (e.g. "multiple" for an India company) -> allow only if not foreign;
+  // safer to treat unknown ambiguous strings as non-India unless explicitly India or remote/worldwide.
+  if (/\bmultiple\b/i.test(combined)) {
+    return false;
+  }
+
+  return false;
 }
 
 export function isIndiaSpecific(locationRestrictions) {
-  return Array.isArray(locationRestrictions) && locationRestrictions.length > 0 && isEligibleForIndia(locationRestrictions);
+  const list = normalizeCountryList(locationRestrictions);
+  return list.length > 0 && list.some((entry) => isEntryIndia(entry));
 }
 
-export function formatLocation(locationRestrictions) {
-  if (!Array.isArray(locationRestrictions) || locationRestrictions.length === 0) {
+export function formatLocation(locationRestrictions, isRemote = false) {
+  const unique = normalizeCountryList(locationRestrictions);
+  if (unique.length === 0) {
     return 'Worldwide (open to India)';
   }
-  const unique = [...new Set(locationRestrictions.map((l) => String(l).trim()).filter(Boolean))];
   if (unique.length === 1) {
-    return unique[0];
+    const only = unique[0];
+    if (WORLDWIDE_LOCATION_REGEX.test(only)) {
+      return isRemote ? `${only} (Remote)` : only;
+    }
+    if (/^remote$/i.test(only)) {
+      return 'Worldwide (Remote)';
+    }
+    if (isEntryIndia(only) && !/\bindia\b/i.test(only)) {
+      return isRemote ? `${only}, India (Remote)` : `${only}, India`;
+    }
+    return isRemote && !/remote/i.test(only) ? `${only} (Remote)` : only;
   }
-  const hasIndia = unique.some((l) => l.toLowerCase().includes('india'));
-  if (hasIndia) {
-    return `India + ${unique.length - 1} other${unique.length - 1 === 1 ? '' : 's'}`;
+  const indiaEntries = unique.filter((l) => isEntryIndia(l));
+  if (indiaEntries.length > 0) {
+    const othersCount = unique.length - indiaEntries.length;
+    const base = indiaEntries.length === 1 ? indiaEntries[0] : 'India';
+    const label = /\bindia\b/i.test(base) ? base : `${base}, India`;
+    return othersCount > 0
+      ? `${label} + ${othersCount} other${othersCount === 1 ? '' : 's'}`
+      : `${label}${isRemote && !/remote/i.test(label) ? ' (Remote)' : ''}`;
   }
   if (unique.length <= 2) {
     return unique.join(', ');
@@ -224,18 +328,17 @@ export function formatLocation(locationRestrictions) {
 
 export function detectMatchedRoles(job, queryTags = []) {
   const tags = new Set(
-    queryTags.filter((tag) =>
-      ROLE_MATCHERS.some((matcher) => matcher.key === tag)
-    )
+    queryTags.filter((tag) => ROLE_MATCHERS.some((matcher) => matcher.key === tag))
   );
 
-  const titleAndCats = [
+  const haystack = [
     job.title || '',
     ...(Array.isArray(job.categories) ? job.categories : []),
+    ...(Array.isArray(job.tags) ? job.tags : []),
   ].join(' ');
 
   for (const matcher of ROLE_MATCHERS) {
-    if (matcher.regex.test(titleAndCats)) {
+    if (matcher.regex.test(haystack)) {
       tags.add(matcher.key);
     }
   }
@@ -243,6 +346,12 @@ export function detectMatchedRoles(job, queryTags = []) {
   return [...tags];
 }
 
+/**
+ * Classifies a job by seniority/level.
+ * Important:
+ * - Never treats Senior/Lead/Staff/Principal/Head/Manager/Director/CTO/SDE 2/II/III titles as entry-level.
+ * - Never assumes a job is fresher/entry-level just because no experience is mentioned.
+ */
 export function classifyJob(job, plainDescription) {
   const title = job.title || '';
   const seniorTitle = isSeniorTitle(title);
@@ -255,13 +364,11 @@ export function classifyJob(job, plainDescription) {
     !seniorTitle && (isFresherText(title) || isFresherText(plainDescription));
   const entryTitleRole = !seniorTitle && ENTRY_TITLE_REGEX.test(title);
 
-  // Never treat Senior/Lead/Staff/Principal/Head/Manager/Director/CTO titles as entry-level,
-  // regardless of what seniority tags the API attached.
   if (seniorTitle) {
     return {
       tier: 'senior',
       priorityRank: 6,
-      levelLabel: 'Senior / Lead',
+      levelLabel: 'Senior / Lead / Mid+',
       isPreferredLevel: false,
       isSeniorTitle: true,
       isIntern: false,
@@ -317,6 +424,7 @@ export function classifyJob(job, plainDescription) {
     };
   }
 
+  // No positive intern, fresher, or entry-level signal -> NOT treated as fresher/entry.
   return {
     tier: 'other',
     priorityRank: 5,
@@ -337,9 +445,6 @@ export function isExpired(job, nowSeconds = Math.floor(Date.now() / 1000)) {
 
 const PAST_YEAR_REGEX = /(?<!(?:id|req|job|ref|code)[\s\-_#:]|#)\b(199\d|20\d{2})\b/gi;
 
-/**
- * Returns true if the job title contains a calendar year earlier than currentYear (default: 2026 / current year).
- */
 export function hasPastYearInTitle(title = '', currentYear = new Date().getFullYear()) {
   if (!title || typeof title !== 'string') return false;
   PAST_YEAR_REGEX.lastIndex = 0;
@@ -390,39 +495,156 @@ export function getCautionReasons(text = '') {
   return reasons;
 }
 
-export function normalizeJob(job, queryTags = []) {
-  const plainText = stripHtml(`${job.title || ''} ${job.excerpt || ''} ${job.description || ''}`);
-  const classification = classifyJob(job, plainText);
-  const cautionReasons = getCautionReasons(plainText);
-  const locationRestrictions = Array.isArray(job.locationRestrictions)
-    ? job.locationRestrictions
-    : [];
+export function buildCompanyKey(companyName = '') {
+  return String(companyName || '')
+    .toLowerCase()
+    .replace(/\b(?:pvt\.?|private|limited|ltd\.?|inc\.?|incorporated|llc|llp|corp\.?|corporation|co\.?)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
 
-  const himalayasUrl =
-    typeof job.guid === 'string' && job.guid.startsWith('https://himalayas.app/')
-      ? job.guid
-      : 'https://himalayas.app';
+export function buildTitleKey(title = '') {
+  return String(title || '')
+    .toLowerCase()
+    .replace(/\(\s*remote[^)]*\)/g, ' ')
+    .replace(/\[\s*remote[^\]]*\]/g, ' ')
+    .replace(/\bremote\s+position\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function buildLocationKey(locationRestrictions = []) {
+  const list = normalizeCountryList(locationRestrictions);
+  if (list.length === 0) return 'worldwide';
+
+  const tokens = list
+    .map((loc) =>
+      loc
+        .toLowerCase()
+        .replace(/\bbangalore\b/g, 'bengaluru')
+        .replace(/\bgurgaon\b/g, 'gurugram')
+        .replace(/\bcochin\b/g, 'kochi')
+        .replace(/\btrivandrum\b/g, 'thiruvananthapuram')
+        .replace(/\bmysore\b/g, 'mysuru')
+        .replace(/\(\s*remote\s*\)/g, '')
+        .replace(/\bremote\b/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean);
+
+  if (tokens.length === 0) return 'worldwide';
+  return [...new Set(tokens)].sort().join('|');
+}
+
+export function buildCrossDedupeKey(companyName, title, locationKey) {
+  return `${buildCompanyKey(companyName)}::${buildTitleKey(title)}::${locationKey || 'worldwide'}`;
+}
+
+export function normalizeUrl(rawUrl = '') {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const parsed = new URL(rawUrl);
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (key.toLowerCase().startsWith('utm_') || key.toLowerCase() === 'ref') {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.hostname = parsed.hostname.toLowerCase();
+    parsed.pathname = parsed.pathname.replace(/\/+$/, '') || '/';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return rawUrl.trim().toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+export function toValidDate(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Shared normalizer for raw job records produced by any source adapter
+ * (Himalayas, Remote OK, Greenhouse, Lever, Ashby).
+ */
+export function evaluateAndNormalizeCandidate(candidate, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!candidate?.applyUrl || !candidate?.sourceKey || !candidate?.sourceJobId) {
+    return { kept: false, reason: 'missing_link' };
+  }
+
+  if (isExpired({ expiryDate: candidate.expiryDateSeconds }, nowSeconds)) {
+    return { kept: false, reason: 'expired' };
+  }
+
+  if (hasPastYearInTitle(candidate.title)) {
+    return { kept: false, reason: 'outdated_title' };
+  }
+
+  if (!isEligibleForIndia(candidate.locationRestrictions, candidate.title)) {
+    return { kept: false, reason: 'location' };
+  }
+
+  if (!isSoftwareRole(candidate)) {
+    return { kept: false, reason: 'non_software' };
+  }
+
+  const plainDescription = stripHtml(`${candidate.excerpt || ''} ${candidate.description || ''}`);
+  if (requiresTwoPlusYearsExperience(plainDescription)) {
+    return { kept: false, reason: 'experience' };
+  }
+
+  const fullText = stripHtml(
+    `${candidate.title || ''} ${candidate.excerpt || ''} ${candidate.description || ''}`
+  );
+  const classification = classifyJob(candidate, fullText);
+  const cautionReasons = getCautionReasons(fullText);
+  const locationRestrictions = normalizeCountryList(candidate.locationRestrictions);
+  const locationKey = buildLocationKey(locationRestrictions);
+  const crossDedupeKey = buildCrossDedupeKey(
+    candidate.companyName,
+    candidate.title,
+    locationKey
+  );
+
+  const publishedAt = toValidDate(candidate.publishedAt);
+  const expiryDate =
+    typeof candidate.expiryDateSeconds === 'number' && !Number.isNaN(candidate.expiryDateSeconds)
+      ? new Date(candidate.expiryDateSeconds * 1000)
+      : toValidDate(candidate.expiryDate);
 
   return {
-    id: job.guid || job.applicationLink,
-    guid: job.guid || null,
-    title: job.title || 'Untitled Role',
-    companyName: job.companyName || 'Unknown Company',
-    companyLogo: job.companyLogo || null,
-    locationLabel: formatLocation(locationRestrictions),
-    locationRestrictions,
-    isIndiaSpecific: isIndiaSpecific(locationRestrictions),
-    employmentType: job.employmentType || null,
-    seniority: Array.isArray(job.seniority) ? job.seniority : [],
-    pubDate: typeof job.pubDate === 'number' ? job.pubDate : null,
-    expiryDate: typeof job.expiryDate === 'number' ? job.expiryDate : null,
-    // Keep the Himalayas applicationLink completely unchanged per API terms.
-    applicationLink: job.applicationLink,
-    himalayasUrl,
-    matchedRoles: detectMatchedRoles(job, queryTags),
-    checkBeforeApplying: cautionReasons.length > 0,
-    cautionReasons,
-    ...classification,
+    kept: true,
+    job: {
+      sourceKey: candidate.sourceKey,
+      provider: candidate.provider,
+      sourceLabel: candidate.sourceLabel,
+      sourceJobId: String(candidate.sourceJobId),
+      jobUrl: candidate.jobUrl || candidate.applyUrl,
+      applyUrl: candidate.applyUrl,
+      normalizedJobUrl: normalizeUrl(candidate.jobUrl || candidate.applyUrl),
+
+      crossDedupeKey,
+      title: candidate.title || 'Untitled Role',
+      companyName: candidate.companyName || 'Unknown Company',
+      companyLogo: candidate.companyLogo || null,
+      locationLabel: formatLocation(locationRestrictions, Boolean(candidate.isRemote)),
+      locationKey,
+      locationRestrictions,
+      isIndiaSpecific: isIndiaSpecific(locationRestrictions),
+      employmentType: candidate.employmentType || null,
+      seniority: Array.isArray(candidate.seniority) ? candidate.seniority : [],
+      matchedRoles: detectMatchedRoles(candidate, candidate.queryTags || []),
+
+      // Original publish date ONLY (null if the source doesn't provide one, e.g. Himalayas).
+      publishedAt,
+      expiryDate,
+
+      checkBeforeApplying: cautionReasons.length > 0,
+      cautionReasons,
+      ...classification,
+    },
   };
 }
 
@@ -430,9 +652,9 @@ export function compareJobs(a, b) {
   if (a.priorityRank !== b.priorityRank) {
     return a.priorityRank - b.priorityRank;
   }
-  const pubA = a.pubDate || 0;
-  const pubB = b.pubDate || 0;
-  return pubB - pubA;
+  const timeA = a.effectiveDate ? new Date(a.effectiveDate).getTime() : 0;
+  const timeB = b.effectiveDate ? new Date(b.effectiveDate).getTime() : 0;
+  return timeB - timeA;
 }
 
 export { ROLE_MATCHERS };

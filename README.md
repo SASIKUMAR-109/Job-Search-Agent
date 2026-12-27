@@ -1,42 +1,55 @@
-# Personal Job Search Agent (Phase 1)
+# Personal Job Search Agent (Phase 2)
 
-A local React + Node.js/Express app that fetches remote software jobs open to candidates in India from the public [Himalayas Remote Jobs API](https://himalayas.app/api).
+A local React + Node.js/Express + MongoDB Atlas app that collects India-eligible software roles from:
+- [Himalayas](https://himalayas.app) Remote Jobs API
+- [Remote OK](https://remoteok.com) API (follow links, text attribution only, no logo)
+- Public **Greenhouse**, **Lever**, and **Ashby** company career feeds (editable in `server/src/config/companies.js`)
 
-## What It Does
-- Searches Himalayas for India-eligible software roles (**React, Node, MERN, Full-stack, Frontend, Backend**), **fresher**, **graduate**, and **internship** roles.
-- Excludes non-software roles and postings asking for **2 or more years** of experience.
-- Never treats titles containing `Senior`, `Lead`, `Staff`, `Principal`, `Head`, `Manager`, `Director`, or `CTO` as entry-level (even if tagged otherwise).
-- Matches `intern` and `internship` as whole words (so words like `Internal` or `International` do not count).
-- Recognizes fresher signals (`fresher`, `new grad`, `graduate trainee`, `trainee`, `0-1 years`, `no experience required`).
-- Deduplicates jobs across searches by `guid` and removes expired listings.
-- Uses each job's `applicationLink` **unchanged** for the **Apply** button and credits **Himalayas** as the source.
-- Caches results in memory (15 min) and applies a 60-second cooldown on manual **Refresh** to respect public rate limits.
+## Key Features
+- Saves jobs in **MongoDB Atlas** with a unique `dedupeKey` index.
+- Deduplicates across sources using **company + title + location**, while keeping different openings from the **same source** separate via `sourceJobId`.
+- Tracks `lastSeenAt` and hides jobs that disappear — **only** when that source or company feed succeeded.
+- Date filter: **All Dates**, **Today**, **This week**, **This month** using the original publish date (never an updated date). Falls back to `firstSeenAt` and labels the card **`First seen`**.
+- Keeps all Phase 1 filters & warnings:
+  - Whole-word `intern` / `internship` matching
+  - Senior/mid+ title guard (`Senior`, `Lead`, `Staff`, `Principal`, `Head`, `Manager`, `Director`, `CTO`, `Sr.`, `SDE 2`, `SDE II`, `III`, `IV`, etc.)
+  - Strict fresher classification (`fresher`, `new grad`, `graduate trainee`, `trainee`, `0-1 years`, `no experience required` — never assumes fresher just because no experience is mentioned)
+  - Excludes non-software roles, `2+ years` experience, past-year titles (before 2026), and remote jobs restricted to other countries (e.g., `Remote - US`)
+  - **`Check before applying`** warning for unpaid, `"free internship"`, registration fee, or training fee (not hidden)
+  - 60-second cooldown on manual **Fetch Latest**
 
-## Not Included in Phase 1
-- Database, login/authentication, AI scoring, or email notifications.
+## Not Included in Phase 2
+- AI scoring, email notifications, deployment, or login/authentication.
 
-## How to Run Locally
+## How to Set Up and Run Locally
 
-### 1. Install dependencies (first time only)
+### 1. Install dependencies
 ```bash
 npm run install:all
 ```
 
-### 2. Optional environment variables
-No API key is required. If you want to customize port, cache TTL, refresh cooldown, or add a free Himalayas API key later:
+### 2. Add your MongoDB Atlas connection string
+Copy `server/.env.example` to `server/.env`:
 ```bash
 cp server/.env.example server/.env
 ```
+Open `server/.env` and set:
+```env
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/job-search-agent?retryWrites=true&w=majority
+```
+*(In MongoDB Atlas, make sure your IP address is allowed under **Network Access**.)*
 
-### 3. Start both backend and frontend
+### 3. Edit companies (optional)
+Add, remove, or toggle `enabled: true/false` in:
+```text
+server/src/config/companies.js
+```
+
+### 4. Start the app
 ```bash
 npm run dev
 ```
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:5000` (health check: `http://localhost:5000/api/health`)
 
-Or start them in separate terminals:
-```bash
-npm run dev:server
-npm run dev:client
-```
+Click **Fetch Latest** in the UI to populate MongoDB Atlas from all sources.

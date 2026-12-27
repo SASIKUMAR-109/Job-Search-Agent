@@ -401,11 +401,17 @@ a {
   border: 1px solid var(--border);
 }
 
-.source-link {
+.source-links {
   font-size: 0.78rem;
   color: var(--text-subtle);
-  text-decoration: none;
   margin-left: 2px;
+}
+
+.source-link {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .source-link:hover {

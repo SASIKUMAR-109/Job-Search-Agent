@@ -8,18 +8,39 @@ const ROLE_OPTIONS = [
   { value: 'backend', label: 'Backend' },
 ];
 
+const SOURCE_OPTIONS = [
+  { value: 'all', label: 'All Sources' },
+  { value: 'himalayas', label: 'Himalayas' },
+  { value: 'remoteok', label: 'Remote OK' },
+  { value: 'greenhouse', label: 'Greenhouse' },
+  { value: 'lever', label: 'Lever' },
+  { value: 'ashby', label: 'Ashby' },
+];
+
+const DATE_OPTIONS = [
+  { value: 'all', label: 'All Dates' },
+  { value: 'today', label: 'Today' },
+  { value: 'week', label: 'This week' },
+  { value: 'month', label: 'This month' },
+];
+
 export default function FilterBar({
   roleFilter,
   onRoleChange,
+  sourceFilter,
+  onSourceChange,
+  dateFilter,
+  onDateChange,
   internFresherEntryOnly,
   onLevelToggle,
   locationFilter,
   onLocationChange,
-  onRefresh,
+  onFetch,
+  fetching,
   loading,
   cooldownSeconds,
 }) {
-  const refreshDisabled = loading || cooldownSeconds > 0;
+  const fetchDisabled = fetching || loading || cooldownSeconds > 0;
 
   return (
     <section className="filter-bar" aria-label="Job filters">
@@ -44,20 +65,39 @@ export default function FilterBar({
         <button
           type="button"
           className="refresh-btn"
-          onClick={onRefresh}
-          disabled={refreshDisabled}
+          onClick={onFetch}
+          disabled={fetchDisabled}
           title={
             cooldownSeconds > 0
-              ? `Please wait ${cooldownSeconds}s before refreshing again to respect Himalayas rate limits.`
-              : 'Fetch fresh listings from Himalayas'
+              ? `Please wait ${cooldownSeconds}s before fetching again to respect public API rate limits.`
+              : 'Fetch fresh listings from all sources and save to MongoDB Atlas'
           }
         >
-          {loading
-            ? 'Loading...'
+          {fetching
+            ? 'Fetching...'
             : cooldownSeconds > 0
-              ? `Refresh (${cooldownSeconds}s)`
-              : 'Refresh'}
+              ? `Fetch (${cooldownSeconds}s)`
+              : 'Fetch Latest'}
         </button>
+      </div>
+
+      <div className="filter-row secondary">
+        <div className="filter-group">
+          <span className="filter-label">Source</span>
+          <div className="chip-row" role="group" aria-label="Filter by source">
+            {SOURCE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`chip ${sourceFilter === option.value ? 'active' : ''}`}
+                onClick={() => onSourceChange(option.value)}
+                aria-pressed={sourceFilter === option.value}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="filter-row secondary">
@@ -78,6 +118,20 @@ export default function FilterBar({
           >
             All Eligible
           </button>
+        </div>
+
+        <div className="toggle-group" role="group" aria-label="Date posted filter">
+          {DATE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`toggle-btn ${dateFilter === option.value ? 'active' : ''}`}
+              onClick={() => onDateChange(option.value)}
+              aria-pressed={dateFilter === option.value}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
 
         <div className="toggle-group" role="group" aria-label="Location filter">
