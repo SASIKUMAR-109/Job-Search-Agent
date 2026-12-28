@@ -6,14 +6,17 @@
   "description": "Express backend proxy and job filter for Himalayas Remote Jobs API",
   "scripts": {
     "dev": "node --watch src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "daily": "node src/scripts/dailyRun.js"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "mongoose": "^9.13.6",
+    "nodemailer": "^11.4.1",
     "pdf-parse": "^2.4.5"
   }
 }

@@ -31,6 +31,9 @@ export default function FilterBar({
   onSourceChange,
   dateFilter,
   onDateChange,
+  onlyNew,
+  onOnlyNewToggle,
+  newCount,
   internFresherEntryOnly,
   onLevelToggle,
   locationFilter,
@@ -78,7 +81,7 @@ export default function FilterBar({
             disabled={scoreDisabled}
             title={
               !geminiConfigured
-                ? 'Add GEMINI_API_KEY to server/.env to enable AI match scoring'
+                ? 'Add GEMINI_API_KEY to environment variables to enable AI match scoring'
                 : unscoredCount === 0
                   ? 'All filtered jobs are already scored for your current resume and skills'
                   : 'Score filtered jobs using Gemini free tier (internships & fresher roles first)'
@@ -182,6 +185,16 @@ export default function FilterBar({
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          className={`chip ${onlyNew ? 'active-new' : ''}`}
+          onClick={() => onOnlyNewToggle(!onlyNew)}
+          aria-pressed={onlyNew}
+          title="Show only jobs added within the last 48 hours"
+        >
+          New Only{typeof newCount === 'number' && !onlyNew ? ` (${newCount})` : ''}
+        </button>
 
         <div className="toggle-group" role="group" aria-label="Location filter">
           <button

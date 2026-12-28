@@ -4,8 +4,13 @@ import JobCard from './components/JobCard.jsx';
 import StatusMessage from './components/StatusMessage.jsx';
 import ProfilePanel from './components/ProfilePanel.jsx';
 import BlockedCompaniesPanel from './components/BlockedCompaniesPanel.jsx';
+import LoginScreen from './components/LoginScreen.jsx';
 
 export default function App() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
   const [jobs, setJobs] = useState([]);
   const [stats, setStats] = useState(null);
   const [warnings, setWarnings] = useState([]);
@@ -13,6 +18,7 @@ export default function App() {
   const [fetchedAt, setFetchedAt] = useState(null);
   const [hasEverFetched, setHasEverFetched] = useState(true);
   const [unscoredCount, setUnscoredCount] = useState(0);
+  const [newCount, setNewCount] = useState(0);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
 
   const [profile, setProfile] = useState(null);
@@ -21,6 +27,7 @@ export default function App() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
+  const [onlyNew, setOnlyNew] = useState(false);
   const [internFresherEntryOnly, setInternFresherEntryOnly] = useState(true);
   const [locationFilter, setLocationFilter] = useState('all');
   const [sortMode, setSortMode] = useState('priority');
@@ -33,7 +40,32 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [noticeType, setNoticeType] = useState('info');
 
+  const checkAuth = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/status', { credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      setAuthEnabled(Boolean(data.authEnabled));
+      setAuthenticated(Boolean(data.authenticated));
+    } catch {
+      setAuthEnabled(false);
+      setAuthenticated(false);
+    } finally {
+      setAuthChecked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
+  const handleUnauthorized = useCallback(() => {
+    setAuthenticated(false);
+    setAuthEnabled(true);
+    setJobs([]);
+  }, []);
+
   const loadJobs = useCallback(async () => {
+    if (!authenticated) return;
     setLoading(true);
     setError(null);
 
@@ -42,12 +74,19 @@ export default function App() {
         role: roleFilter,
         source: sourceFilter,
         date: dateFilter,
+        onlyNew: onlyNew ? 'true' : 'false',
         level: internFresherEntryOnly ? 'intern-entry' : 'preferred',
         location: locationFilter,
         sort: sortMode,
       });
 
-      const response = await fetch(`/api/jobs?${params.toString()}`);
+      const response = await fetch(`/api/jobs?${params.toString()}`, {
+        credentials: 'include',
+      });
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -61,6 +100,7 @@ export default function App() {
       setFetchedAt(data.fetchedAt || null);
       setHasEverFetched(Boolean(data.hasEverFetched));
       setUnscoredCount(typeof data.unscoredFilteredCount === 'number' ? data.unscoredFilteredCount : 0);
+      setNewCount(typeof data.newCount === 'number' ? data.newCount : 0);
       setGeminiConfigured(Boolean(data.geminiConfigured));
 
       if (typeof data.cooldownRemainingSeconds === 'number') {
@@ -71,14 +111,29 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [roleFilter, sourceFilter, dateFilter, internFresherEntryOnly, locationFilter, sortMode]);
+  }, [
+    authenticated,
+    roleFilter,
+    sourceFilter,
+    dateFilter,
+    onlyNew,
+    internFresherEntryOnly,
+    locationFilter,
+    sortMode,
+    handleUnauthorized,
+  ]);
 
   const loadProfileAndBlocked = useCallback(async () => {
+    if (!authenticated) return;
     try {
       const [profileRes, blockedRes] = await Promise.all([
-        fetch('/api/profile'),
-        fetch('/api/blocked-companies'),
+        fetch('/api/profile', { credentials: 'include' }),
+        fetch('/api/blocked-companies', { credentials: 'include' }),
       ]);
+      if (profileRes.status === 401 || blockedRes.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       if (profileRes.ok) {
         const pData = await profileRes.json();
         setProfile(pData);
@@ -91,15 +146,27 @@ export default function App() {
     } catch {
       // Handled by main loadJobs error state if backend/DB is down.
     }
-  }, []);
+  }, [authenticated, handleUnauthorized]);
 
   useEffect(() => {
-    loadJobs();
-  }, [loadJobs]);
+    if (authenticated) {
+      loadJobs();
+    }
+  }, [authenticated, loadJobs]);
 
   useEffect(() => {
-    loadProfileAndBlocked();
-  }, [loadProfileAndBlocked]);
+    if (authenticated) {
+      loadProfileAndBlocked();
+    }
+  }, [authenticated, loadProfileAndBlocked]);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setAuthenticated(false);
+    setJobs([]);
+    setProfile(null);
+    setBlockedCompanies([]);
+  };
 
   const handleFetchLatest = async () => {
     setFetching(true);
@@ -107,7 +174,14 @@ export default function App() {
     setNotice(null);
 
     try {
-      const response = await fetch('/api/fetch', { method: 'POST' });
+      const response = await fetch('/api/fetch', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -146,14 +220,20 @@ export default function App() {
       const response = await fetch('/api/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           role: roleFilter,
           source: sourceFilter,
           date: dateFilter,
+          onlyNew,
           level: internFresherEntryOnly ? 'intern-entry' : 'preferred',
           location: locationFilter,
         }),
       });
+      if (response.status === 401) {
+        handleUnauthorized();
+        return;
+      }
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -191,8 +271,13 @@ export default function App() {
     const response = await fetch('/api/blocked-companies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ companyName, reason }),
     });
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       setError(data.error || 'Could not block company.');
@@ -207,7 +292,12 @@ export default function App() {
     setError(null);
     const response = await fetch(`/api/blocked-companies/${encodeURIComponent(companyKey)}`, {
       method: 'DELETE',
+      credentials: 'include',
     });
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (!response.ok) {
       setError('Could not unblock company.');
       return;
@@ -231,10 +321,29 @@ export default function App() {
     return () => clearInterval(timer);
   }, [cooldownSeconds]);
 
+  if (!authChecked) {
+    return (
+      <div className="login-shell">
+        <p className="panel-meta">Checking session...</p>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginScreen
+        onAuthenticated={() => {
+          setAuthenticated(true);
+        }}
+      />
+    );
+  }
+
   const hasActiveFilters =
     roleFilter !== 'all' ||
     sourceFilter !== 'all' ||
     dateFilter !== 'all' ||
+    onlyNew ||
     internFresherEntryOnly ||
     locationFilter !== 'all';
 
@@ -242,6 +351,7 @@ export default function App() {
     setRoleFilter('all');
     setSourceFilter('all');
     setDateFilter('all');
+    setOnlyNew(false);
     setInternFresherEntryOnly(false);
     setLocationFilter('all');
   };
@@ -261,23 +371,30 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div>
-          <p className="eyebrow">Personal Job Search Agent · Phase 3</p>
+          <p className="eyebrow">Personal Job Search Agent · Phase 4</p>
           <h1>Remote Software Jobs for India</h1>
           <p className="subtitle">
             Multi-source jobs matched against your sanitized resume and skills using Gemini —
             prioritizing internships, freshers, and entry-level roles.
           </p>
         </div>
-        <div className="source-badge">
-          Sources:{' '}
-          <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer">
-            Himalayas
-          </a>
-          ,{' '}
-          <a href="https://remoteok.com" target="_blank" rel="noopener noreferrer">
-            Remote OK
-          </a>
-          , Greenhouse, Lever &amp; Ashby
+        <div className="header-right">
+          <div className="source-badge">
+            Sources:{' '}
+            <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer">
+              Himalayas
+            </a>
+            ,{' '}
+            <a href="https://remoteok.com" target="_blank" rel="noopener noreferrer">
+              Remote OK
+            </a>
+            , Greenhouse, Lever &amp; Ashby
+          </div>
+          {authEnabled && (
+            <button type="button" className="link-btn logout-btn" onClick={handleLogout}>
+              Sign out
+            </button>
+          )}
         </div>
       </header>
 
@@ -294,6 +411,9 @@ export default function App() {
         onSourceChange={setSourceFilter}
         dateFilter={dateFilter}
         onDateChange={setDateFilter}
+        onlyNew={onlyNew}
+        onOnlyNewToggle={setOnlyNew}
+        newCount={newCount}
         internFresherEntryOnly={internFresherEntryOnly}
         onLevelToggle={setInternFresherEntryOnly}
         locationFilter={locationFilter}
@@ -398,7 +518,7 @@ export default function App() {
             title="No matching jobs found"
             message={
               hasActiveFilters
-                ? 'No saved active jobs matched your current filters. Try widening the date filter, selecting "All Sources", or switching to "All Eligible".'
+                ? 'No saved active jobs matched your current filters. Try clearing "New Only", widening the date filter, or switching to "All Eligible".'
                 : 'No active jobs were found in the database. Try clicking "Fetch Latest".'
             }
             actionLabel={hasActiveFilters ? 'Reset Filters' : 'Fetch Latest'}

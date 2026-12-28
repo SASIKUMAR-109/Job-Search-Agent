@@ -870,9 +870,93 @@ a {
   color: var(--text-subtle);
 }
 
+/* Phase 4 auth screen & New (48h) badge */
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.logout-btn {
+  color: var(--text-subtle);
+  font-size: 0.8rem;
+}
+
+.badge-new {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.chip.active-new {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 26px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.login-subtitle {
+  margin: -6px 0 4px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.login-submit-btn {
+  width: 100%;
+  border: none;
+  cursor: pointer;
+}
+
+.login-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.inline-error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 0.84rem;
+  padding: 8px 11px;
+  border-radius: 8px;
+}
+
 @media (max-width: 640px) {
   .app-shell {
     padding: 20px 14px 40px;
+  }
+
+  .header-right {
+    align-items: flex-start;
   }
 
   .job-card {

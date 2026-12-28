@@ -137,6 +137,7 @@ export default function JobCard({ job, onBlockCompany }) {
         <div className="job-content">
           <div className="job-header-row">
             <h2 className="job-title">{job.title}</h2>
+            {job.isNew && <span className="badge badge-new">New</span>}
             <span className={`badge tier-${job.tier}`}>{job.levelLabel}</span>
             {hasScore && (
               <span className={`score-badge score-${getScoreTier(job.matchScore)}`}>

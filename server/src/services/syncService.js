@@ -480,20 +480,12 @@ async function performSync() {
   return summary;
 }
 
-export async function syncAllSources({ force = false } = {}) {
-  const cooldownRemainingSeconds = await getCooldownRemainingSeconds();
-  if (!force && cooldownRemainingSeconds > 0) {
-    const lastRun = await FetchRun.findOne({ key: FETCH_RUN_KEY }).lean();
-    return {
-      skipped: true,
-      cooldownActive: true,
-      cooldownRemainingSeconds,
-      refreshCooldownSeconds: Math.round(REFRESH_COOLDOWN_MS / 1000),
-      summary: lastRun,
-    };
-  }
+export async function syncAllSources({ force = false, ignoreCooldown = false } = {}) {
+  const cooldownRemainingSeconds = ignoreCooldown
+    ? 0
+    : await getCooldownRemainingSeconds();
 
-  if (force && cooldownRemainingSeconds > 0) {
+  if (!ignoreCooldown && cooldownRemainingSeconds > 0) {
     const lastRun = await FetchRun.findOne({ key: FETCH_RUN_KEY }).lean();
     return {
       skipped: true,

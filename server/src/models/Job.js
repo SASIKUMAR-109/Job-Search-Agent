@@ -78,6 +78,9 @@ const jobSchema = new mongoose.Schema(
     scoredProfileHash: { type: String, default: null, index: true },
     scoredAt: { type: Date, default: null },
 
+    // Phase 4 email tracking — set ONLY after summary email succeeds.
+    emailedAt: { type: Date, default: null, index: true },
+
     // Hidden only when the source(s) listing this job succeeded and no longer returned it.
     isActive: { type: Boolean, default: true, index: true },
   },
@@ -91,5 +94,6 @@ jobSchema.index({ 'sources.sourceKey': 1, 'sources.sourceJobId': 1 });
 jobSchema.index({ isActive: 1, effectiveDate: -1 });
 jobSchema.index({ isActive: 1, priorityRank: 1, effectiveDate: -1 });
 jobSchema.index({ isActive: 1, matchScore: -1, priorityRank: 1, effectiveDate: -1 });
+jobSchema.index({ isActive: 1, isPreferredLevel: 1, emailedAt: 1 });
 
 export const Job = mongoose.models.Job || mongoose.model('Job', jobSchema);

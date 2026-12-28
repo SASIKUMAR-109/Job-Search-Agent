@@ -5,9 +5,11 @@ const profileSchema = new mongoose.Schema(
     key: { type: String, required: true, unique: true, default: 'default' },
     // Editable target skills list.
     skills: { type: [String], default: [] },
-    // Optional name used ONLY locally to redact your name before sending resume text to Gemini.
+    // Optional name used locally to redact your name before saving/sending resume text.
     fullNameToRedact: { type: String, default: '' },
-    // Metadata only — raw resume stays strictly on local disk inside gitignored server/data/.
+    // Stores ONLY the already-redacted resume text (no name, email, phone, address, or links)
+    // so Vercel and GitHub Actions can score jobs without reading a local resume file.
+    sanitizedResumeText: { type: String, default: '' },
     resumeFileName: { type: String, default: null },
     resumeUpdatedAt: { type: Date, default: null },
     profileHash: { type: String, default: null },
